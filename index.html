@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polyamorous Girlfriend Calendar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .current-date {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .calendar-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .month-year {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .day-header {
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 5px;
+        }
+
+        .day:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .day.current-day {
+            background: rgba(255, 215, 0, 0.8);
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+
+        .day.other-month {
+            opacity: 0.3;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            animation: modalPop 0.5s ease-out;
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .gf-number {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #333;
+        }
+
+        .gf-date {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #555;
+        }
+
+        .relatives-images {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .relative-img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            transition: all 0.5s ease;
+            filter: hue-rotate(var(--hue)) saturate(var(--saturation));
+            box-shadow: 0 0 20px var(--glow-color);
+            animation: colorShift 2s infinite alternate;
+        }
+
+        @keyframes colorShift {
+            0% { filter: hue-rotate(var(--hue-start)) saturate(var(--saturation)); }
+            100% { filter: hue-rotate(var(--hue-end)) saturate(var(--saturation)); }
+        }
+
+        .voice-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: none;
+        }
+
+        .voice-indicator.active {
+            display: block;
+            animation: voicePulse 1s infinite;
+        }
+
+        @keyframes voicePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="current-date" id="currentDate"></div>
+            <p>Calendar of Polyamorous Girlfriends (2025-2100)</p>
+        </div>
+
+        <div class="calendar-container">
+            <div class="calendar-header">
+                <button class="nav-btn" onclick="changeMonth(-1)">← Previous Month</button>
+                <div class="month-year" id="monthYear"></div>
+                <button class="nav-btn" onclick="changeMonth(1)">Next Month →</button>
+            </div>
+
+            <div class="calendar-grid" id="calendarGrid">
+                <!-- Calendar will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for GF Announcement -->
+    <div class="modal" id="gfModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <h2>You're my...</h2>
+            <div class="gf-number" id="gfNumber"></div>
+            <div class="gf-date" id="gfDate"></div>
+            
+            <div class="relatives-images" id="relativesImages">
+                <!-- Images will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="voice-indicator" id="voiceIndicator">Speaking...</div>
+
+    <script>
+        // Global variables
+        let currentDate = new Date();
+        let selectedDate = new Date();
+        let gfCounter = 1;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            renderCalendar();
+            initializeGFCounter();
+        });
+
+        // Update current time display
+        function updateCurrentTime() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('en-US', options);
+        }
+
+        // Calculate GF counter based on days from start
+        function initializeGFCounter() {
+            const startDate = new Date(currentDate.getFullYear(), 0, 1);
+            const diffTime = Math.abs(selectedDate - startDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            gfCounter = diffDays + 1;
+        }
+
+        // Render calendar for selected month/year
+        function renderCalendar() {
+            const year = selectedDate.getFullYear();
+            const month = selectedDate.getMonth();
+            
+            // Update month/year display
+            document.getElementById('monthYear').textContent = `${selectedDate.toLocaleString('default', { month: 'long' })} ${year}`;
+            
+            // Clear previous calendar
+            const calendarGrid = document.getElementById('calendarGrid');
+            calendarGrid.innerHTML = '';
+            
+            // Add day headers
+            const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dayHeaders.forEach(day => {
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.textContent = day;
+                calendarGrid.appendChild(dayHeader);
+            });
+            
+            // Get first day of month and number of days
+            const firstDayOfMonth = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const prevMonthDays = new Date(year, month, 0).getDate();
+            
+            // Add empty cells for days before the first day of the month
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'day other-month';
+                emptyDay.textContent = prevMonthDays - firstDayOfMonth + i + 1;
+                calendarGrid.appendChild(emptyDay);
+            }
+            
+            // Add days of the current month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'day';
+                dayElement.textContent = day;
+                
+                // Check if this is today
+                const isToday = year === currentDate.getFullYear() && 
+                               month === currentDate.getMonth() && 
+                               day === currentDate.getDate();
+                               
+                if (isToday) {
+                    dayElement.classList.add('current-day');
+                }
+                
+                // Add click event
+                dayElement.addEventListener('click', () => selectDate(year, month, day));
+                
+                calendarGrid.appendChild(dayElement);
+            }
+            
+            // Add days from next month
+            const remainingCells = 42 - (firstDayOfMonth + daysInMonth);
+            for (let day = 1; day <= remainingCells; day++) {
+                const nextMonthDay = document.createElement('div');
+                nextMonthDay.className = 'day other-month';
+                nextMonthDay.textContent = day;
+                calendarGrid.appendChild(nextMonthDay);
+            }
+        }
+
+        // Change month navigation
+        function changeMonth(direction) {
+            selectedDate.setMonth(selectedDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        // Select a date and show GF info
+        function selectDate(year, month, day) {
+            selectedDate = new Date(year, month, day);
+            const ordinal = getOrdinal(gfCounter);
+            
+            // Update modal content
+            document.getElementById('gfNumber').textContent = `${ordinal} Girlfriend`;
+            document.getElementById('gfDate').textContent = selectedDate.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            // Generate random relatives images with effects
+            generateRelativesImages();
+            
+            // Show modal
+            document.getElementById('gfModal').style.display = 'flex';
+            
+            // Speak announcement
+            speakAnnouncement(ordinal, selectedDate);
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('gfModal').style.display = 'none';
+        }
+
+        // Convert number to ordinal string
+        function getOrdinal(number) {
+            const suffixes = ["th", "st", "nd", "rd"];
+            const value = number % 100;
+            return number + (suffixes[(value - 20) % 10] || suffixes[value] || suffixes[0]);
+        }
+
+        // Generate random relatives images with effects
+        function generateRelativesImages() {
+            const container = document.getElementById('relativesImages');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 5; i++) {
+                const img = document.createElement('img');
+                img.src = `https://picsum.photos/seed/${Math.random().toString(36).substring(7)}/80/80.jpg`;
+                img.alt = `Relative ${i+1}`;
+                img.className = 'relative-img';
+                
+                // Randomize effects
+                const hueStart = Math.floor(Math.random() * 360);
+                const hueEnd = (hueStart + 180) % 360;
+                const saturation = 50 + Math.floor(Math.random() * 100);
+                const glowColor = `hsl(${hueStart}, 70%, 50%)`;
+                
+                img.style.setProperty('--hue-start', `${hueStart}`);
+                img.style.setProperty('--hue-end', `${hueEnd}`);
+                img.style.setProperty('--saturation', `${saturation}%`);
+                img.style.setProperty('--glow-color', glowColor);
+                
+                container.appendChild(img);
+            }
+        }
+
+        // Speak announcement using Web Speech API
+        function speakAnnouncement(ordinal, date) {
+            const text = `You are my ${ordinal} girlfriend on ${date.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            })}.`;
+            
+            // Show speaking indicator
+            const voiceIndicator = document.getElementById('voiceIndicator');
+            voiceIndicator.classList.add('active');
+            
+            // Use Web Speech API
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.9;
+                utterance.pitch = 1.1;
+                utterance.onend = () => {
+                    voiceIndicator.classList.remove('active');
+                };
+                speechSynthesis.speak(utterance);
+            } else {
+                alert("Sorry, your browser doesn't support text-to-speech.");
+                voiceIndicator.classList.remove('active');
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('gfModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
